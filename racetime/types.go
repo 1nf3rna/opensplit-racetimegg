@@ -57,6 +57,7 @@ type RaceInfo struct {
 	StatusVerbose        string
 	StatusHelpText       string
 	DisqualifyUnready    bool
+	HideComments         bool
 	EndedAt              *time.Time
 	CancelledAt          *time.Time
 }

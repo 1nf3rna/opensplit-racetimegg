@@ -41,11 +41,14 @@ export default function ChatPanel({ messages }: Props) {
     return message.is_dm && message.user?.id === activeChatTab;
   });
 
+  const pinnedMessages = filteredMessages.filter((message) => message.is_pinned);
+  const chatMessages = filteredMessages.filter((message) => !message.is_pinned);
+
   useLayoutEffect(() => {
     if (wasAtBottomRef.current && chatRef.current) {
       chatRef.current.scrollTop = chatRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, activeChatTab]);
 
   useLayoutEffect(() => {
     const el = chatRef.current;
@@ -145,6 +148,43 @@ export default function ChatPanel({ messages }: Props) {
     });
   };
 
+  const renderChatMessage = (message: ChatMessage) => {
+    const senderName = message.is_bot
+      ? message.bot || "Bot"
+      : (message.user?.name ?? "System");
+    const isUserAction =
+      message.is_system &&
+      /\b(invites? .* to join|joins? the race|accepts? an invitation|is ready!|is no longer done|has .* from the race|has un-forfeited|has .*finished.* in .* place)\b/i.test(
+        message.message,
+      );
+    const messageClass = message.is_bot
+      ? "chatText chatBotMessage"
+      : message.is_system
+        ? isUserAction
+          ? "chatText chatUserActionMessage"
+          : "chatText chatSystemMessage"
+        : "chatText chatUserMessage";
+
+    return (
+      <div
+        key={message.id}
+        className={message.is_dm ? "dmMessage" : "mainMessage"}
+      >
+        <div className={messageClass}>
+          <span className="chatTimestamp">
+            {formatChatTime(message.posted_at)}
+          </span>{" "}
+          <span className="chatSender">
+            {senderName}
+            {!message.is_system && ":"}
+          </span>
+          {" "}
+          {renderMessage(message.message)}
+        </div>
+      </div>
+    );
+  };
+
   return (
     <div className="chatContainer">
       <div className="chatTabs">
@@ -168,43 +208,19 @@ export default function ChatPanel({ messages }: Props) {
         ))}
       </div>
 
-      <div ref={chatRef} className="chatBox">
-        {filteredMessages.map((message) => {
-          const senderName = message.is_bot
-            ? message.bot || "Bot"
-            : (message.user?.name ?? "System");
-          const isUserAction =
-            message.is_system &&
-            /\b(invites? .* to join|joins? the race|accepts? an invitation|is ready!|is no longer done|has .* from the race|has un-forfeited|has .*finished.* in .* place)\b/i.test(
-              message.message,
-            );
-          const messageClass = message.is_bot
-            ? "chatText chatBotMessage"
-            : message.is_system
-              ? isUserAction
-                ? "chatText chatUserActionMessage"
-                : "chatText chatSystemMessage"
-              : "chatText chatUserMessage";
+      {pinnedMessages.length > 0 && (
+        <div
+          className="chatPinnedMessages"
+          role="region"
+          aria-label="Pinned messages"
+        >
+          <div className="chatPinnedLabel">Pinned messages</div>
+          {pinnedMessages.map(renderChatMessage)}
+        </div>
+      )}
 
-          return (
-            <div
-              key={message.id}
-              className={message.is_dm ? "dmMessage" : "mainMessage"}
-            >
-              <div className={messageClass}>
-                <span className="chatTimestamp">
-                  {formatChatTime(message.posted_at)}
-                </span>{" "}
-                <span className="chatSender">
-                  {senderName}
-                  {!message.is_system && ":"}
-                </span>
-                {" "}
-                {renderMessage(message.message)}
-              </div>
-            </div>
-          );
-        })}
+      <div ref={chatRef} className="chatBox">
+        {chatMessages.map(renderChatMessage)}
       </div>
     </div>
   );

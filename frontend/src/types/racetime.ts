@@ -38,6 +38,7 @@ export type RaceInfo = {
   StatusHelpText: string;
 
   DisqualifyUnready: boolean;
+  HideComments: boolean;
 
   EndedAt: string | null;
   CancelledAt: string | null;
@@ -98,17 +99,17 @@ export type Entrant = {
   verbose_value: string;
   help_text: string;
 
-  finish_time: string;
-  finished_at: string;
+  finish_time: string | null;
+  finished_at: string | null;
 
-  place: number;
-  place_ordinal: string;
+  place: number | null;
+  place_ordinal: string | null;
 
-  score: number;
-  score_change: number;
+  score: number | null;
+  score_change: number | null;
 
-  comment: string;
-  has_comment: boolean;
+  comment: string | null;
+  has_comment: boolean | null;
 
   stream_live: boolean;
   stream_override: boolean;

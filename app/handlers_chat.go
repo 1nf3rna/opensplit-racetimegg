@@ -3,14 +3,24 @@ package app
 import (
 	"encoding/json"
 	"opensplit-racetimegg/racetime"
+	"sort"
 
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 func (a *App) emitChatUpdate() {
+	sortChatMessages(a.CurrentRace.Text)
 	msgs := append([]racetime.ChatMessage(nil), a.CurrentRace.Text...)
 
 	runtime.EventsEmit(a.ctx, "chatUpdated", msgs)
+}
+
+func sortChatMessages(messages []racetime.ChatMessage) {
+	// History places pinned messages last, regardless of when they were posted.
+	// Keep all messages chronological and preserve arrival order for equal times.
+	sort.SliceStable(messages, func(i, j int) bool {
+		return messages[i].PostedAt.Before(messages[j].PostedAt)
+	})
 }
 
 func (a *App) HandleChatMessage(data []byte) {

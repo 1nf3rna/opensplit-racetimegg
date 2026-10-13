@@ -70,9 +70,38 @@
 
 .raceMain {
     flex: 1;
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 55fr) 10px minmax(0, 45fr);
     min-height: 0;
-    gap: 8px;
+    min-width: 0;
+}
+
+.raceMain.resizing {
+    cursor: col-resize;
+    user-select: none;
+}
+
+.racePanelDivider {
+    cursor: col-resize;
+    touch-action: none;
+    position: relative;
+    outline-offset: -2px;
+}
+
+.racePanelDivider::after {
+    content: "";
+    position: absolute;
+    width: 2px;
+    top: 0;
+    bottom: 0;
+    left: 4px;
+    background: #444;
+}
+
+.racePanelDivider:hover::after,
+.racePanelDivider:focus-visible::after,
+.raceMain.resizing .racePanelDivider::after {
+    background: #4ea3ff;
 }
 
 .raceLeft {
@@ -84,11 +113,11 @@
 }
 
 .entrantPanel {
-    width: 250px;
     display: flex;
     flex-direction: column;
     border: 1px solid #444;
     min-height: 0;
+    min-width: 0;
 }
 .raceInfoBlock {
     display: flex;
@@ -210,16 +239,90 @@
 
 .entrantList {
     flex: 1;
-    overflow-y: auto;
+    min-height: 0;
+    min-width: 0;
+    overflow: auto;
     padding: 8px;
 }
 
-.entrantRow {
-    display: flex;
+.entrantGrid {
+    display: grid;
+    grid-template-columns: 20px 24px max-content minmax(min-content, 2fr) minmax(min-content, 1fr) max-content max-content 16px;
     align-items: center;
-    gap: 4px;
-    margin-bottom: 4px;
+    gap: 6px;
     font-size: 12px;
+    text-align: left;
+    overflow-wrap: normal;
+    word-break: normal;
+    hyphens: none;
+}
+
+.entrantRow {
+    display: contents;
+}
+
+.entrantGrid img,
+.entrantComment svg {
+    display: block;
+}
+
+.entrantCommentButton {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: help;
+}
+
+.entrantStreamButton {
+    display: block;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+
+.entrantStreamButton:disabled {
+    cursor: default;
+}
+
+.entrantStreamButton:focus-visible,
+.entrantCommentButton:focus-visible {
+    outline: 2px solid #4ea3ff;
+    outline-offset: 2px;
+}
+
+.entrantCommentTooltip {
+    position: fixed;
+    z-index: 1000;
+    box-sizing: border-box;
+    max-width: min(320px, calc(100vw - 16px));
+    max-height: calc(100vh - 16px);
+    overflow: auto;
+    padding: 8px 10px;
+    border: 1px solid #666;
+    border-radius: 4px;
+    background: #1e1e1e;
+    color: white;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    font-size: 12px;
+    text-align: left;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    pointer-events: none;
+}
+
+.entrantPlace,
+.entrantTime,
+.entrantRating {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.entrantPlace,
+.entrantRating {
+    text-align: right;
 }
 
 .streamIconOffline {
@@ -274,6 +377,7 @@
 
 .chatTabs {
     display: flex;
+    flex-shrink: 0;
     overflow-x: auto;
     border-bottom: 1px solid #444;
     background: #1e1e1e;
@@ -290,6 +394,24 @@
 
 .chatTab.active {
     background: #333;
+    font-weight: bold;
+}
+
+.chatPinnedMessages {
+    flex: none;
+    max-height: 40%;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+    padding: 8px;
+    border-bottom: 1px solid #444;
+    background: #1e1e1e;
+}
+
+.chatPinnedLabel {
+    margin-bottom: 4px;
+    color: #aaa;
+    font-size: 12px;
     font-weight: bold;
 }
 

@@ -1,3 +1,5 @@
+import { useRef, useState } from "react";
+
 import {
   ConnectionState,
   Entrant,
@@ -82,6 +84,20 @@ export default function RaceView({
   setTextEntry,
   onSend,
 }: Props) {
+  const [chatWidth, setChatWidth] = useState(55);
+  const [isResizing, setIsResizing] = useState(false);
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const dragRef = useRef<{ pointerId: number; offset: number } | null>(null);
+  const raceEnded =
+    raceInfo?.EndedAt != null ||
+    raceInfo?.CancelledAt != null ||
+    raceInfo?.Status === "finished" ||
+    raceInfo?.Status === "cancelled";
+
+  const resizeChat = (width: number) => {
+    setChatWidth(Math.max(20, Math.min(80, width)));
+  };
+
   const renderInfo = (info?: string) => {
     if (!info) return info;
 
@@ -107,7 +123,13 @@ export default function RaceView({
     <div id="RaceWindow">
       <div className="raceHeader" />
 
-      <div className="raceMain">
+      <div
+        ref={panelsRef}
+        className={isResizing ? "raceMain resizing" : "raceMain"}
+        style={{
+          gridTemplateColumns: `minmax(0, ${chatWidth}fr) 10px minmax(0, ${100 - chatWidth}fr)`,
+        }}
+      >
         <div className="raceLeft">
           <div className="raceInfoBlock">
             <div className="raceInfoRow">
@@ -138,6 +160,74 @@ export default function RaceView({
           <ChatPanel messages={raceInfo?.Text ?? []} />
         </div>
 
+        <div
+          className="racePanelDivider"
+          role="separator"
+          aria-label="Resize chat and entrant list"
+          aria-orientation="vertical"
+          aria-valuemin={20}
+          aria-valuemax={80}
+          aria-valuenow={Math.round(chatWidth)}
+          aria-valuetext={`${Math.round(chatWidth)}% chat, ${Math.round(100 - chatWidth)}% entrants`}
+          tabIndex={0}
+          title="Drag to resize, or use the Left and Right arrow keys. Double-click to reset."
+          onPointerDown={(event) => {
+            if (event.button !== 0) return;
+            event.preventDefault();
+            event.currentTarget.focus();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            dragRef.current = {
+              pointerId: event.pointerId,
+              offset:
+                event.clientX -
+                event.currentTarget.getBoundingClientRect().left,
+            };
+            setIsResizing(true);
+          }}
+          onPointerMove={(event) => {
+            const drag = dragRef.current;
+            const panels = panelsRef.current;
+            if (!drag || drag.pointerId !== event.pointerId || !panels) return;
+            const bounds = panels.getBoundingClientRect();
+            const availableWidth =
+              bounds.width - event.currentTarget.offsetWidth;
+            if (availableWidth > 0) {
+              resizeChat(
+                ((event.clientX - bounds.left - drag.offset) / availableWidth) *
+                  100,
+              );
+            }
+          }}
+          onPointerUp={(event) => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              event.currentTarget.releasePointerCapture(event.pointerId);
+            }
+            dragRef.current = null;
+            setIsResizing(false);
+          }}
+          onPointerCancel={() => {
+            dragRef.current = null;
+            setIsResizing(false);
+          }}
+          onLostPointerCapture={() => {
+            dragRef.current = null;
+            setIsResizing(false);
+          }}
+          onDoubleClick={() => setChatWidth(55)}
+          onKeyDown={(event) => {
+            if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key))
+              return;
+            event.preventDefault();
+            resizeChat(
+              event.key === "Home"
+                ? 20
+                : event.key === "End"
+                  ? 80
+                  : chatWidth + (event.key === "ArrowLeft" ? -2 : 2),
+            );
+          }}
+        />
+
         <div className="entrantPanel">
           <div className="raceStatusPanel">
             <button className="backButton" onClick={onBack}>
@@ -159,7 +249,11 @@ export default function RaceView({
             </div>
           </div>
 
-          <EntrantList entrants={entrants} hideResults={hideResults} />
+          <EntrantList
+            entrants={entrants}
+            hideResults={hideResults}
+            commentsHidden={Boolean(raceInfo?.HideComments && !raceEnded)}
+          />
         </div>
       </div>
 
