@@ -1,4 +1,5 @@
-const DEBUG = import.meta.env.DEV;
+const DEBUG =
+  import.meta.env.DEV && import.meta.env.VITE_DISABLE_DEBUG_LOGGING !== "true";
 
 export type Logger = {
   debug: (message: string, ...args: any[]) => void;

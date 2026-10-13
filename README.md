@@ -17,3 +17,19 @@ to this in your browser, and you can call your Go code from devtools.
 ## Building
 
 To build a redistributable, production mode package, use `wails build`.
+
+To disable debug logging at build time, run:
+
+```sh
+task build DEBUG_LOGGING=false
+```
+
+This compiles out Go debug logging, including modules that explicitly select the
+debug level and the `DEBUG=1` environment setting. Info, warning, error, and fatal
+logs still work. The same option is supported by `task dev` and applies to frontend
+debug logging as well. Omitting the option keeps the existing logging behavior.
+
+For a direct Wails build, use `wails build -tags nodebug` (add any required platform
+tags to the same comma-separated list). Production frontend builds already disable
+debug logging. For frontend development alone, set `VITE_DISABLE_DEBUG_LOGGING=true`
+when starting Vite.

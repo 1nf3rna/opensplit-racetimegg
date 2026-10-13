@@ -51,7 +51,7 @@ func (l *Logger) enabled(level Level) bool {
 }
 
 func (l *Logger) Debug(format string, v ...any) {
-	if !l.enabled(DebugLevel) {
+	if !debugLoggingEnabled || !l.enabled(DebugLevel) {
 		return
 	}
 	log.Printf("[DEBUG] "+l.component+": "+format, v...)
