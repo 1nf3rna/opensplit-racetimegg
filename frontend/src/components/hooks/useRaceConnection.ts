@@ -1,45 +1,76 @@
-import { ConnectRace, DisconnectRace } from "../../../wailsjs/go/app/App";
-import { LogError, LogInfo } from "../../../wailsjs/runtime";
+import { useEffect, useRef, useState } from "react";
+
+import {
+  CheckTokens,
+  ConnectRace,
+  DisconnectRace,
+} from "../../../wailsjs/go/app/App";
+import { EventsOn } from "../../../wailsjs/runtime";
+import { RaceConnectionState } from "../../types/racetime";
 import { moduleLogger } from "../logger";
 
 const log = moduleLogger("RACE_CONNECTION");
 
 type Props = {
+  race: string;
   setRace: (race: string) => void;
   resetRaceState: () => void;
 };
 
-export function useRaceConnection({ setRace, resetRaceState }: Props) {
-  const handleSelectRace = async (url: string) => {
+export function useRaceConnection({ race, setRace, resetRaceState }: Props) {
+  const [connection, setConnection] = useState<RaceConnectionState>({
+    connected: false,
+    reason: "",
+  });
+  const [isConnecting, setIsConnecting] = useState(false);
+  const connecting = useRef(false);
+
+  useEffect(() => {
+    return EventsOn("racetime:connection", (state: RaceConnectionState) => {
+      setConnection(state);
+    });
+  }, []);
+
+  const connect = async (url: string) => {
+    if (connecting.current) return;
+    connecting.current = true;
+    setIsConnecting(true);
+    setConnection({ connected: false, reason: "" });
+    setRace(url);
+
     try {
-      LogInfo(`joining websocket race=${url}`);
-
-      setRace(url);
-
-      try {
-        await ConnectRace(url);
-      } catch (err) {
-        setRace("");
+      log.info(`connecting to race=${url}`);
+      if (!(await CheckTokens())) {
+        throw new Error(
+          "Unable to authenticate with racetime.gg. Please log in again.",
+        );
       }
+      await ConnectRace(url);
     } catch (err) {
-      LogError(`failed to connect websocket: ${err}`);
-
-      setRace("");
+      log.error("failed to connect websocket", err);
+      setConnection({
+        connected: false,
+        reason: `Could not connect: ${err}`,
+      });
+    } finally {
+      connecting.current = false;
+      setIsConnecting(false);
     }
   };
 
   const handleBack = async () => {
+    if (connecting.current) return;
     log.info("disconnecting from race");
-
     await DisconnectRace();
-
     setRace("");
-
     resetRaceState();
   };
 
   return {
-    handleSelectRace,
+    connection,
+    isConnecting,
+    handleSelectRace: connect,
+    handleReconnect: () => connect(race),
     handleBack,
   };
 }

@@ -41,7 +41,7 @@ export function useRaceState({ raceInfo }: Props) {
       return;
     }
 
-    const me = raceInfo.Entrants.find(
+    const me = raceInfo.Entrants?.find(
       (entrant) => entrant.user.id === raceInfo.UserID,
     );
 

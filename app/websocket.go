@@ -13,43 +13,78 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
-func (a *App) websocketURL(raceURL string) string {
-	slug := strings.Split(raceURL, "/")[2]
+func (a *App) websocketURL(raceURL string) (string, error) {
+	parts := strings.Split(strings.Trim(raceURL, "/"), "/")
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+		return "", errors.New("invalid race URL")
+	}
+	if a.Token == nil || a.Token.AccessToken == "" {
+		return "", errors.New("please log in to racetime.gg again")
+	}
 
 	return fmt.Sprintf(
 		"%s/ws/o/race/%s?token=%s",
 		racetime.SocketURL,
-		slug,
+		parts[1],
 		a.Token.AccessToken,
-	)
+	), nil
 }
 
 // open websocket connection and start goroutines
 func (a *App) ConnectRace(raceURL string) error {
-	if err := a.DisconnectRace(); err != nil {
-		return err
-	}
+	a.raceLifecycleMu.Lock()
+	defer a.raceLifecycleMu.Unlock()
+	a.closeRaceConnection()
 
 	// should probably do this with authorization header as shown here:
 	// https://github.com/racetimeGG/racetime-app/wiki/Category-bots
-	url := a.websocketURL(raceURL)
-
-	log.Info("connecting websocket: %s", url)
-
-	a.CurrentRace = racetime.RaceInfo{}
-	runtime.EventsEmit(a.ctx, "raceUpdated", a.CurrentRace)
-	runtime.EventsEmit(a.ctx, "chatUpdated", []racetime.ChatMessage{})
-
-	ws, _, err := websocket.Dial(context.Context(a.ctx), url, nil)
+	url, err := a.websocketURL(raceURL)
 	if err != nil {
+		a.emitRaceConnection(false, err.Error())
+		return err
+	}
+
+	log.Info("connecting websocket for race: %s", raceURL)
+
+	ctx, cancel := context.WithTimeout(a.ctx, 15*time.Second)
+	defer cancel()
+	_, accessToken, _ := strings.Cut(url, "?token=")
+	ws, _, err := websocket.Dial(ctx, url, nil)
+	if err != nil {
+		// Dial errors may include the URL, which contains the access token.
+		err = errors.New(strings.ReplaceAll(err.Error(), accessToken, "[redacted]"))
+		a.emitRaceConnection(false, "Could not connect: "+err.Error())
 		return err
 	}
 
 	ws.SetReadLimit(8 * 1024 * 1024)
 
 	conn := NewRaceConnection(a.ctx, ws)
+	conn.onDisconnect = func(err error) {
+		a.raceConnMu.Lock()
+		defer a.raceConnMu.Unlock()
+		if a.raceConn != conn {
+			return
+		}
+		log.Error("racetime.gg disconnected: %v", err)
+		a.emitRaceConnection(false, err.Error())
+	}
 
+	// Preserve race data on reconnect, including the previous status used to
+	// detect timer transitions. Fresh race data and chat history arrive over ws.
+	if a.currentRaceURL != raceURL {
+		a.CurrentRace = racetime.RaceInfo{}
+		a.canJoin = false
+		runtime.EventsEmit(a.ctx, "raceStateUpdated", a.CurrentRace)
+		runtime.EventsEmit(a.ctx, "chatUpdated", []racetime.ChatMessage{})
+		runtime.EventsEmit(a.ctx, "raceActionsUpdated", racetime.RaceActions{})
+	}
+	a.currentRaceURL = raceURL
+
+	a.raceConnMu.Lock()
 	a.raceConn = conn
+	a.emitRaceConnection(true, "")
+	a.raceConnMu.Unlock()
 
 	conn.wg.Add(3)
 
@@ -72,21 +107,38 @@ func (a *App) ConnectRace(raceURL string) error {
 }
 
 func (a *App) DisconnectRace() error {
-	if a.raceConn != nil {
-		log.Info("disconnecting websocket")
-
-		a.raceConn.Close()
-		a.raceConn = nil
-	}
+	a.raceLifecycleMu.Lock()
+	defer a.raceLifecycleMu.Unlock()
+	a.closeRaceConnection()
+	a.emitRaceConnection(false, "")
 
 	a.CurrentRace = racetime.RaceInfo{}
+	a.currentRaceURL = ""
 	a.canJoin = false
 
-	runtime.EventsEmit(a.ctx, "raceUpdated", a.CurrentRace)
+	runtime.EventsEmit(a.ctx, "raceStateUpdated", a.CurrentRace)
 	runtime.EventsEmit(a.ctx, "chatUpdated", []racetime.ChatMessage{})
-	runtime.EventsEmit(a.ctx, "raceActions", racetime.RaceActions{})
+	runtime.EventsEmit(a.ctx, "raceActionsUpdated", racetime.RaceActions{})
 
 	return nil
+}
+
+func (a *App) closeRaceConnection() {
+	a.raceConnMu.Lock()
+	conn := a.raceConn
+	a.raceConn = nil
+	a.raceConnMu.Unlock()
+	if conn != nil {
+		log.Info("disconnecting websocket")
+		conn.Close()
+	}
+}
+
+func (a *App) emitRaceConnection(connected bool, reason string) {
+	runtime.EventsEmit(a.ctx, "racetime:connection", struct {
+		Connected bool   `json:"connected"`
+		Reason    string `json:"reason"`
+	}{connected, reason})
 }
 
 func (a *App) sendAction(action string) {
@@ -95,7 +147,10 @@ func (a *App) sendAction(action string) {
 
 // Convert data to be sent to json before sending
 func (a *App) Send(v any) error {
-	if a.raceConn == nil {
+	a.raceConnMu.Lock()
+	conn := a.raceConn
+	a.raceConnMu.Unlock()
+	if conn == nil || conn.ctx.Err() != nil {
 		return errors.New("not connected")
 	}
 
@@ -107,10 +162,10 @@ func (a *App) Send(v any) error {
 	log.Debug("sending websocket message: %s", string(data))
 
 	select {
-	case a.raceConn.writeCh <- data:
+	case conn.writeCh <- data:
 		return nil
 
-	case <-a.raceConn.ctx.Done():
+	case <-conn.ctx.Done():
 		return errors.New("connection closed")
 	}
 }
@@ -134,17 +189,7 @@ func (a *App) writeRoutine(conn *RaceConnection) {
 			cancel()
 
 			if err != nil {
-				if errors.Is(err, context.Canceled) {
-					log.Debug("write routine stopped")
-					return
-				}
-
-				switch websocket.CloseStatus(err) {
-				case websocket.StatusNormalClosure:
-					log.Info("websocket closed normally")
-				default:
-					log.Error("write error: %v", err)
-				}
+				conn.stop(fmt.Errorf("Send failed: %w", err))
 				return
 			}
 
@@ -160,17 +205,7 @@ func (a *App) readRoutine(conn *RaceConnection) {
 		_, data, err := conn.ws.Read(conn.ctx)
 
 		if err != nil {
-			if errors.Is(err, context.Canceled) {
-				log.Debug("read routine stopped")
-				return
-			}
-
-			switch websocket.CloseStatus(err) {
-			case websocket.StatusNormalClosure:
-				log.Info("websocket closed normally")
-			default:
-				log.Error("read error: %v", err)
-			}
+			conn.stop(fmt.Errorf("Receive failed: %w", err))
 			return
 		}
 
@@ -191,7 +226,10 @@ func (a *App) readRoutine(conn *RaceConnection) {
 			continue
 		}
 
-		if conn != a.raceConn {
+		a.raceConnMu.Lock()
+		current := conn == a.raceConn && conn.ctx.Err() == nil
+		a.raceConnMu.Unlock()
+		if !current {
 			return
 		}
 
@@ -215,17 +253,7 @@ func (a *App) pingRoutine(conn *RaceConnection) {
 			cancel()
 
 			if err != nil {
-				if errors.Is(err, context.Canceled) {
-					log.Debug("ping routine stopped")
-					return
-				}
-
-				switch websocket.CloseStatus(err) {
-				case websocket.StatusNormalClosure:
-					log.Info("websocket closed normally")
-				default:
-					log.Error("ping failed:", err)
-				}
+				conn.stop(fmt.Errorf("Heartbeat failed: %w", err))
 				return
 			}
 
@@ -236,10 +264,10 @@ func (a *App) pingRoutine(conn *RaceConnection) {
 	}
 }
 
-func (a *App) SendText(text string, GUID string) {
+func (a *App) SendText(text string, GUID string) error {
 	log.Debug("SendText called")
 
-	a.Send(racetime.MessageDataEnvelope{
+	return a.Send(racetime.MessageDataEnvelope{
 		Action: "message",
 		Data: racetime.MessageData{
 			Message: text,

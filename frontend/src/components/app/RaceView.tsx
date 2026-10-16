@@ -5,11 +5,12 @@ import {
   Entrant,
   RaceActions as RaceActionsType,
   RaceInfo,
+  RaceConnectionState,
 } from "../../types/racetime";
-import { BrowserOpenURL } from "../../../wailsjs/runtime";
 import ChatPanel from "../chat/ChatPanel";
 import EntrantList from "../race/EntrantList";
 import RaceActions from "../race/RaceActions";
+import RaceInfoText from "../race/RaceInfoText";
 import ConnectionStatus from "./ConnectionStatus";
 
 type Props = {
@@ -20,6 +21,9 @@ type Props = {
   entrants: Entrant[];
 
   connection: ConnectionState;
+  raceConnection: RaceConnectionState;
+  isConnecting: boolean;
+  onReconnect: () => Promise<void>;
 
   actions: RaceActionsType;
 
@@ -56,6 +60,9 @@ export default function RaceView({
   entrants,
 
   connection,
+  raceConnection,
+  isConnecting,
+  onReconnect,
 
   actions,
 
@@ -98,27 +105,6 @@ export default function RaceView({
     setChatWidth(Math.max(20, Math.min(80, width)));
   };
 
-  const renderInfo = (info?: string) => {
-    if (!info) return info;
-
-    return info.split(/(https?:\/\/[^\s]+)/g).map((part, index) =>
-      /^https?:\/\//.test(part) ? (
-        <a
-          key={index}
-          href={part}
-          onClick={(event) => {
-            event.preventDefault();
-            BrowserOpenURL(part);
-          }}
-        >
-          {part}
-        </a>
-      ) : (
-        part
-      ),
-    );
-  };
-
   return (
     <div id="RaceWindow">
       <div className="raceHeader" />
@@ -153,11 +139,18 @@ export default function RaceView({
             <div className="raceInfoRow">
               <span className="label">Info:</span>
 
-              <div className="value">{renderInfo(raceInfo?.Info)}</div>
+              <div className="value">
+                <RaceInfoText race={race} info={raceInfo?.Info} />
+              </div>
             </div>
           </div>
 
           <ChatPanel messages={raceInfo?.Text ?? []} />
+          {!raceConnection.connected && raceConnection.reason && (
+            <div className="raceDisconnectReason" role="alert">
+              {raceConnection.reason}
+            </div>
+          )}
         </div>
 
         <div
@@ -230,11 +223,18 @@ export default function RaceView({
 
         <div className="entrantPanel">
           <div className="raceStatusPanel">
-            <button className="backButton" onClick={onBack}>
+            <button
+              className="backButton"
+              onClick={onBack}
+              disabled={isConnecting}
+            >
               Back to Races
             </button>
 
-            <ConnectionStatus connection={connection} />
+            <ConnectionStatus
+              connection={connection}
+              raceConnection={raceConnection}
+            />
           </div>
 
           <div className="raceStatusPanel">
@@ -275,19 +275,29 @@ export default function RaceView({
         onForfeit={onForfeit}
       />
 
+      {!raceConnection.connected && (
+        <div className="reconnectBar">
+          <button onClick={onReconnect} disabled={isConnecting}>
+            {isConnecting ? "Connecting…" : "Reconnect"}
+          </button>
+        </div>
+      )}
+
       <div className="chatInputBar">
         <input
           value={textEntry}
           onChange={(e) => setTextEntry(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === "Enter") {
+            if (e.key === "Enter" && raceConnection.connected) {
               e.preventDefault();
               onSend();
             }
           }}
         />
 
-        <button onClick={onSend}>Send</button>
+        <button onClick={onSend} disabled={!raceConnection.connected}>
+          Send
+        </button>
       </div>
     </div>
   );

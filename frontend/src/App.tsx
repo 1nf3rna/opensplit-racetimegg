@@ -80,7 +80,14 @@ function App() {
     setRaceInfo(undefined);
   };
 
-  const { handleSelectRace, handleBack } = useRaceConnection({
+  const {
+    connection: raceConnection,
+    isConnecting,
+    handleSelectRace,
+    handleReconnect,
+    handleBack,
+  } = useRaceConnection({
+    race,
     setRace: setJoinedRace,
     resetRaceState,
   });
@@ -95,7 +102,13 @@ function App() {
   // no token
   // show login button
   if (!token) {
-    return <AuthView connection={openSplitConnection} onLogin={handleLogin} />;
+    return (
+      <AuthView
+        connection={openSplitConnection}
+        raceConnection={raceConnection}
+        onLogin={handleLogin}
+      />
+    );
   }
 
   if (!race) {
@@ -116,6 +129,9 @@ function App() {
       raceInfo={raceInfo}
       entrants={raceInfo?.Entrants ?? []}
       connection={openSplitConnection}
+      raceConnection={raceConnection}
+      isConnecting={isConnecting}
+      onReconnect={handleReconnect}
       actions={raceActions}
       hideResults={hideResults}
       setHideResults={setHideResults}

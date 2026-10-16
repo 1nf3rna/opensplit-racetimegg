@@ -136,11 +136,26 @@
     font-weight: bold;
     opacity: 0.8;
     min-width: 90px;
+    flex-shrink: 0;
 }
 
 .raceInfoRow .value {
     flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
     text-align: left;
+}
+
+.raceInfoText {
+    white-space: pre-wrap;
+}
+
+.raceInfoEmote {
+    height: 24px;
+    max-width: 100%;
+    object-fit: contain;
+    vertical-align: middle;
+    image-rendering: pixelated;
 }
 
 .raceHeader {
@@ -365,6 +380,21 @@
 
 .chatInputBar input {
     flex: 1;
+}
+
+.raceDisconnectReason {
+    color: #ff5050;
+    text-align: left;
+    overflow-wrap: anywhere;
+    max-height: 100px;
+    overflow-y: auto;
+    flex-shrink: 0;
+    padding-top: 6px;
+}
+
+.reconnectBar {
+    display: flex;
+    justify-content: flex-end;
 }
 
 .chatContainer {

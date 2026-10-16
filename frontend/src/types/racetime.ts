@@ -10,6 +10,11 @@ export type ConnectionState = {
   message: string;
 };
 
+export type RaceConnectionState = {
+  connected: boolean;
+  reason: string;
+};
+
 export type RaceInfo = {
   UserID: string;
   Version: number;
@@ -24,9 +29,9 @@ export type RaceInfo = {
   EntrantFinishedCount: number;
   EntrantInactiveCount: number;
 
-  Entrants: Entrant[];
+  Entrants: Entrant[] | null;
 
-  Text: ChatMessage[];
+  Text: ChatMessage[] | null;
 
   Ranked: boolean;
   AutoStart: boolean;

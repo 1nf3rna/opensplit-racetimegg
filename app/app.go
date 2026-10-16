@@ -20,22 +20,25 @@ var log = logger.Module("app").SetLevel(logger.InfoLevel)
 // 4888
 
 type App struct {
-	Token          *oauth2.Token
-	verifier       string
-	conf           *oauth2.Config
-	ctx            context.Context
-	authCode       string
-	encryptionKey  []byte
-	handlers       map[string]func([]byte)
-	raceConn       *RaceConnection
-	CurrentRace    racetime.RaceInfo
-	User           racetime.UserInfo
-	engine         *processing.Engine
-	osConnectionCh chan bool
-	canJoin        bool
-	timerActionMu  sync.Mutex
-	doneHeld       bool
-	forfeitHeld    bool
+	Token           *oauth2.Token
+	verifier        string
+	conf            *oauth2.Config
+	ctx             context.Context
+	authCode        string
+	encryptionKey   []byte
+	handlers        map[string]func([]byte)
+	raceConn        *RaceConnection
+	raceConnMu      sync.Mutex
+	raceLifecycleMu sync.Mutex
+	currentRaceURL  string
+	CurrentRace     racetime.RaceInfo
+	User            racetime.UserInfo
+	engine          *processing.Engine
+	osConnectionCh  chan bool
+	canJoin         bool
+	timerActionMu   sync.Mutex
+	doneHeld        bool
+	forfeitHeld     bool
 }
 
 func New() (*App, error) {
