@@ -1,4 +1,5 @@
-import { SaveLog } from "../../../wailsjs/go/app/App";
+import { useState } from "react";
+import { Comment, SaveLog } from "../../../wailsjs/go/app/App";
 import { RaceActions as RaceActionsType } from "../../types/racetime";
 
 type Props = {
@@ -15,6 +16,8 @@ type Props = {
   showReady: boolean;
   showDone: boolean;
   showForfeit: boolean;
+  showComment: boolean;
+  connected: boolean;
 
   onJoin: () => Promise<void>;
   onLeave: () => Promise<void>;
@@ -23,6 +26,44 @@ type Props = {
   onDone: () => Promise<void>;
   onForfeit: () => Promise<void>;
 };
+
+function CommentForm({ connected }: { connected: boolean }) {
+  const [text, setText] = useState("");
+  const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const canSend = connected && !sending && text.trim() !== "";
+
+  return (
+    <form
+      className="commentForm"
+      onSubmit={async (event) => {
+        event.preventDefault();
+        if (!canSend) return;
+
+        setSending(true);
+        setFailed(false);
+        try {
+          await Comment(text);
+          setText("");
+        } catch {
+          setFailed(true);
+        } finally {
+          setSending(false);
+        }
+      }}
+    >
+      <input
+        aria-label="Race comment"
+        placeholder="Race comment"
+        value={text}
+        disabled={sending}
+        onChange={(event) => setText(event.target.value)}
+      />
+      <button type="submit" disabled={!canSend}>Comment</button>
+      {failed && <span role="alert">Could not send comment.</span>}
+    </form>
+  );
+}
 
 export default function RaceActions({
   actions,
@@ -38,6 +79,8 @@ export default function RaceActions({
   showReady,
   showDone,
   showForfeit,
+  showComment,
+  connected,
 
   onJoin,
   onLeave,
@@ -121,6 +164,7 @@ export default function RaceActions({
       {!actions.canForfeit && showForfeit && actions.forfeitReason && (
         <div className="hint">{actions.forfeitReason}</div>
       )}
+      {showComment && <CommentForm connected={connected} />}
     </div>
   );
 }
