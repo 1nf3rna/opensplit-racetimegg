@@ -35,6 +35,9 @@ export function useRaceState({ raceInfo }: Props) {
   const showReady = joined && !raceLocked;
   const showDone = joined && raceStarted;
   const showForfeit = joined && raceStarted;
+  const showComment =
+    raceInfo?.AllowComments === true &&
+    (userStatus === "done" || userStatus === "dnf");
 
   useEffect(() => {
     if (!raceInfo) {
@@ -81,5 +84,6 @@ export function useRaceState({ raceInfo }: Props) {
     showReady,
     showDone,
     showForfeit,
+    showComment,
   };
 }
