@@ -32,10 +32,13 @@ go.work.sum
 .vscode/
 
 # Ignoring generated stuff
+.task/
 frontend/node_modules/
-build/
+/build/*
+!/build/config.yml
 frontend/dist/
 frontend/wailsjs/
+frontend/bindings/
 frontend/package-lock.json
 token.enc
 frontend/package.json.md5

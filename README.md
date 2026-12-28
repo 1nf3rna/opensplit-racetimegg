@@ -1,35 +1,39 @@
-# README
+# OpenSplit-RacetimeGG
 
-## About
+This desktop client uses Wails 3.2.0, Go, React, and TypeScript.
 
-This is the official Wails React-TS template.
+## Setup
 
-You can configure the project by editing `wails.json`. More information about the project settings can be found
-here: https://wails.io/docs/reference/project-config
+Install Go 1.26.8 or newer, Node.js with npm, and Go Task. Install the matching Wails CLI once.
 
-## Live Development
+```sh
+go install github.com/wailsapp/wails/v3/cmd/wails3@v3.2.0
+```
 
-To run in live development mode, run `wails dev` in the project directory. This will run a Vite development
-server that will provide very fast hot reload of your frontend changes. If you want to develop in a browser
-and have access to your Go methods, there is also a dev server that runs on http://localhost:34115. Connect
-to this in your browser, and you can call your Go code from devtools.
+Task looks for `wails3` on your PATH and then in the Go installation directory
+(`GOBIN`, which defaults to `GOPATH/bin`). No shell configuration is required.
 
-## Building
+## Development
 
-To build a redistributable, production mode package, use `wails build`.
+Run `task dev` from the project root to launch the desktop window with
+Vite live reload. The watcher configuration lives in `build/config.yml`.
 
-To disable debug logging at build time, run:
+Both development and production builds install frontend dependencies and
+generate TypeScript bindings in `frontend/bindings`. Run `task bindings`
+to regenerate them separately after changing the Go service.
+
+Run `task test` for the Go tests.
+
+## Production build
+
+Run `task build` to write the executable to `build/bin/`.
+To compile out Go debug logging, run
 
 ```sh
 task build DEBUG_LOGGING=false
 ```
 
-This compiles out Go debug logging, including modules that explicitly select the
-debug level and the `DEBUG=1` environment setting. Info, warning, error, and fatal
-logs still work. The same option is supported by `task dev` and applies to frontend
-debug logging as well. Omitting the option keeps the existing logging behavior.
-
-For a direct Wails build, use `wails build -tags nodebug` (add any required platform
-tags to the same comma-separated list). Production frontend builds already disable
-debug logging. For frontend development alone, set `VITE_DISABLE_DEBUG_LOGGING=true`
-when starting Vite.
+This disables debug logging even for modules that explicitly select the debug
+level or when `DEBUG=1` is set. Info, warning, error, and fatal logs still work.
+The same option applies to Go and frontend logging during development.
+Production frontend builds always disable debug logging.
