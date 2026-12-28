@@ -44,6 +44,7 @@ function App() {
     showReady,
     showDone,
     showForfeit,
+    showComment,
   } = useRaceState({
     raceInfo,
   });
@@ -142,6 +143,7 @@ function App() {
       showReady={showReady}
       showDone={showDone}
       showForfeit={showForfeit}
+      showComment={showComment}
       onBack={handleBack}
       onJoin={handleJoin}
       onLeave={handleLeave}
