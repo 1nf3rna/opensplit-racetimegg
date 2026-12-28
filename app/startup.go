@@ -6,12 +6,10 @@ import (
 	"opensplit-racetimegg/racetime"
 
 	"github.com/google/uuid"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
-// startup is called when the app starts. The context is saved
-// so we can call the runtime methods
-func (a *App) Startup(ctx context.Context) {
+func (a *App) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
 	a.ctx = ctx
 
 	go func() {
@@ -29,7 +27,7 @@ func (a *App) Startup(ctx context.Context) {
 				s.Message = "OpenSplit Connected"
 			}
 
-			runtime.EventsEmit(a.ctx, "opensplit:connection", s)
+			application.Get().Event.Emit("opensplit:connection", s)
 		}
 	}()
 
@@ -55,6 +53,7 @@ func (a *App) Startup(ctx context.Context) {
 			}
 		}
 	}()
+	return nil
 }
 
 func (a *App) generateGUID() string {

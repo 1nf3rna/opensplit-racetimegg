@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func (a *App) websocketURL(raceURL string) (string, error) {
@@ -75,9 +75,9 @@ func (a *App) ConnectRace(raceURL string) error {
 	if a.currentRaceURL != raceURL {
 		a.CurrentRace = racetime.RaceInfo{}
 		a.canJoin = false
-		runtime.EventsEmit(a.ctx, "raceStateUpdated", a.CurrentRace)
-		runtime.EventsEmit(a.ctx, "chatUpdated", []racetime.ChatMessage{})
-		runtime.EventsEmit(a.ctx, "raceActionsUpdated", racetime.RaceActions{})
+		application.Get().Event.Emit("raceStateUpdated", a.CurrentRace)
+		application.Get().Event.Emit("chatUpdated", []racetime.ChatMessage{})
+		application.Get().Event.Emit("raceActionsUpdated", racetime.RaceActions{})
 	}
 	a.currentRaceURL = raceURL
 
@@ -116,9 +116,9 @@ func (a *App) DisconnectRace() error {
 	a.currentRaceURL = ""
 	a.canJoin = false
 
-	runtime.EventsEmit(a.ctx, "raceStateUpdated", a.CurrentRace)
-	runtime.EventsEmit(a.ctx, "chatUpdated", []racetime.ChatMessage{})
-	runtime.EventsEmit(a.ctx, "raceActionsUpdated", racetime.RaceActions{})
+	application.Get().Event.Emit("raceStateUpdated", a.CurrentRace)
+	application.Get().Event.Emit("chatUpdated", []racetime.ChatMessage{})
+	application.Get().Event.Emit("raceActionsUpdated", racetime.RaceActions{})
 
 	return nil
 }
@@ -135,7 +135,7 @@ func (a *App) closeRaceConnection() {
 }
 
 func (a *App) emitRaceConnection(connected bool, reason string) {
-	runtime.EventsEmit(a.ctx, "racetime:connection", struct {
+	application.Get().Event.Emit("racetime:connection", struct {
 		Connected bool   `json:"connected"`
 		Reason    string `json:"reason"`
 	}{connected, reason})

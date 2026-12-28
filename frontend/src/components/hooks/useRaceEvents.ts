@@ -1,12 +1,7 @@
 import { useEffect, useState } from "react";
 
-import { EventsOn } from "../../../wailsjs/runtime";
-import {
-  ChatMessage,
-  Entrant,
-  RaceActions,
-  RaceInfo,
-} from "../../types/racetime";
+import { Events } from "@wailsio/runtime";
+import { RaceActions, RaceInfo } from "../../types/racetime";
 import { moduleLogger } from "../logger";
 
 const log = moduleLogger("RACE_EVENTS");
@@ -37,7 +32,7 @@ export function useRaceEvents() {
   useEffect(() => {
     log.info("subscribing to race events");
 
-    const removeChat = EventsOn("chatUpdated", (chatText: ChatMessage[]) => {
+    const removeChat = Events.On("chatUpdated", ({ data: chatText }) => {
       log.debug(`chat updated count=${chatText.length}`);
 
       setRaceInfo((prev) => {
@@ -52,15 +47,15 @@ export function useRaceEvents() {
       });
     });
 
-    const removeRace = EventsOn("raceStateUpdated", (race: RaceInfo) => {
+    const removeRace = Events.On("raceStateUpdated", ({ data: race }) => {
       log.debug(`race updated goal=${race.Goal}`);
 
       setRaceInfo(race);
     });
 
-    const removeEntrants = EventsOn(
+    const removeEntrants = Events.On(
       "entrantsUpdated",
-      (entrants: Entrant[]) => {
+      ({ data: entrants }) => {
         log.debug(`entrants updated count=${entrants.length}`);
 
         setRaceInfo((prev) => {
@@ -76,9 +71,9 @@ export function useRaceEvents() {
       },
     );
 
-    const removeActions = EventsOn(
+    const removeActions = Events.On(
       "raceActionsUpdated",
-      (actions: RaceActions) => {
+      ({ data: actions }) => {
         log.debug("race actions updated", actions);
 
         setRaceActions(actions);

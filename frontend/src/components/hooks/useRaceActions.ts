@@ -6,7 +6,7 @@ import {
   Leave,
   Ready,
   RequestInvite,
-} from "../../../wailsjs/go/app/App";
+} from "../../../bindings/opensplit-racetimegg/app/app";
 import { RaceActions, UserStatus } from "../../types/racetime";
 import { moduleLogger } from "../logger";
 

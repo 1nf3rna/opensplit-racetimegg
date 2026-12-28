@@ -1,13 +1,13 @@
 import { useEffect } from "react";
 
-import { WindowSetSize } from "../../../wailsjs/runtime";
+import { Window } from "@wailsio/runtime";
 
 export function useWindowLayout(race: string) {
   useEffect(() => {
     if (race) {
-      WindowSetSize(900, 700);
+      Window.SetSize(900, 700);
     } else {
-      WindowSetSize(320, 580);
+      Window.SetSize(320, 580);
     }
   }, [race]);
 }

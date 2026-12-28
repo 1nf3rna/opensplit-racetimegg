@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 	"golang.org/x/oauth2"
 )
 
@@ -38,7 +38,10 @@ func (a *App) Authorize() {
 
 	go server.ListenAndServe()
 
-	runtime.BrowserOpenURL(a.ctx, url)
+	if err := application.Get().Browser.OpenURL(url); err != nil {
+		log.Error("Failed to open authorization URL: %v", err)
+		return
+	}
 
 	a.authCode = <-codeChan
 
@@ -181,7 +184,7 @@ func (a *App) invalidateAuth(reason string) {
 	}
 
 	// Notify frontend
-	runtime.EventsEmit(a.ctx, "authExpired", reason)
+	application.Get().Event.Emit("authExpired", reason)
 
 	// Disconnect websocket if connected
 	a.DisconnectRace()

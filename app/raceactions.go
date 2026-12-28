@@ -5,7 +5,7 @@ import (
 
 	"opensplit-racetimegg/racetime"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 type entrantState struct {
@@ -19,7 +19,7 @@ type entrantState struct {
 
 func (a *App) updateRaceActions() {
 	actions := a.calculateRaceActions()
-	runtime.EventsEmit(a.ctx, "raceActionsUpdated", actions)
+	application.Get().Event.Emit("raceActionsUpdated", actions)
 }
 
 func (a *App) calculateRaceActions() racetime.RaceActions {

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { EventsOn } from "../../../wailsjs/runtime";
+import { Events } from "@wailsio/runtime";
 import { ConnectionState, ConnectionStatus } from "../../types/racetime";
 import { moduleLogger } from "../logger";
 
@@ -19,14 +19,11 @@ export function useOpenSplitConnection() {
   useEffect(() => {
     log.info("subscribing to opensplit connection");
 
-    const unsubscribe = EventsOn(
-      "opensplit:connection",
-      (state: ConnectionState) => {
-        log.debug(`opensplit connection status=${state.connection_status}`);
+    const unsubscribe = Events.On("opensplit:connection", ({ data: state }) => {
+      log.debug(`opensplit connection status=${state.connection_status}`);
 
-        setConnection(state);
-      },
-    );
+      setConnection(state);
+    });
 
     return () => {
       log.debug("unsubscribing from opensplit connection");

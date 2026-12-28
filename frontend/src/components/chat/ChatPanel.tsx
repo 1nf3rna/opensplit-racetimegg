@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 
-import { BrowserOpenURL } from "../../../wailsjs/runtime";
+import { Browser } from "@wailsio/runtime";
 import { ChatMessage } from "../../types/racetime";
 
 type Props = {
@@ -105,7 +105,7 @@ export default function ChatPanel({ messages }: Props) {
             href={part}
             onClick={(event) => {
               event.preventDefault();
-              BrowserOpenURL(part);
+              Browser.OpenURL(part);
             }}
           >
             {part}

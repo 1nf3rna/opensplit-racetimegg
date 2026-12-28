@@ -1,4 +1,4 @@
-import { Authorize, GenTokens } from "../../wailsjs/go/app/App";
+import { Authorize, GenTokens } from "../../bindings/opensplit-racetimegg/app/app";
 import { ButtonData } from "./ButtonList";
 import { moduleLogger } from "./logger";
 

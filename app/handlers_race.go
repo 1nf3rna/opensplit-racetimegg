@@ -6,7 +6,7 @@ import (
 	"time"
 
 	duration "github.com/channelmeter/iso8601duration"
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 // This will be received:
@@ -86,7 +86,7 @@ func (a *App) HandleRaceData(data []byte) {
 	a.canJoin = true // optimistic until server says otherwise
 	a.updateRaceActions()
 	// Notify frontend
-	runtime.EventsEmit(a.ctx, "raceStateUpdated", a.CurrentRace)
+	application.Get().Event.Emit("raceStateUpdated", a.CurrentRace)
 
 	a.Send(racetime.MessageDataEnvelope{
 		Action: "gethistory",

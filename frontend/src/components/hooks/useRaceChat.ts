@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-import { SendText } from "../../../wailsjs/go/app/App";
+import { SendText } from "../../../bindings/opensplit-racetimegg/app/app";
 import { moduleLogger } from "../logger";
 
 const log = moduleLogger("RACE_CHAT");

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { BrowserOpenURL } from "../../../wailsjs/runtime";
+import { Browser } from "@wailsio/runtime";
 import { moduleLogger } from "../logger";
 
 const log = moduleLogger("RACE_INFO");
@@ -72,7 +72,7 @@ export default function RaceInfoText({ race, info }: Props) {
               href={part}
               onClick={(event) => {
                 event.preventDefault();
-                BrowserOpenURL(part);
+                Browser.OpenURL(part);
               }}
             >
               {part}

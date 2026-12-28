@@ -5,14 +5,14 @@ import (
 	"opensplit-racetimegg/racetime"
 	"sort"
 
-	"github.com/wailsapp/wails/v2/pkg/runtime"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 func (a *App) emitChatUpdate() {
 	sortChatMessages(a.CurrentRace.Text)
 	msgs := append([]racetime.ChatMessage(nil), a.CurrentRace.Text...)
 
-	runtime.EventsEmit(a.ctx, "chatUpdated", msgs)
+	application.Get().Event.Emit("chatUpdated", msgs)
 }
 
 func sortChatMessages(messages []racetime.ChatMessage) {

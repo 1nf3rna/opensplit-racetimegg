@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Comment, SaveLog } from "../../../wailsjs/go/app/App";
+import { Comment, SaveLog } from "../../../bindings/opensplit-racetimegg/app/app";
 import { RaceActions as RaceActionsType } from "../../types/racetime";
 
 type Props = {

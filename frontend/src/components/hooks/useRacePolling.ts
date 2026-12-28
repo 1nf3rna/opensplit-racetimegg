@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-import { CheckTokens } from "../../../wailsjs/go/app/App";
+import { CheckTokens } from "../../../bindings/opensplit-racetimegg/app/app";
 import { ButtonData } from "../ButtonList";
 import { moduleLogger } from "../logger";
 import { RaceList } from "../racetimeGG";

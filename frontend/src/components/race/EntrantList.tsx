@@ -1,6 +1,6 @@
 import connected from "../../assets/images/broadcast_icon_connected.png";
 import disconnected from "../../assets/images/broadcast_icon_disconnected.png";
-import { BrowserOpenURL } from "../../../wailsjs/runtime";
+import { Browser } from "@wailsio/runtime";
 import { Entrant } from "../../types/racetime";
 import { formatDuration } from "../racetimeGG";
 import EntrantComment from "./EntrantComment";
@@ -40,7 +40,7 @@ export default function EntrantList({
                       : "No stream linked"
                   }
                   onClick={() => {
-                    if (streamURL) BrowserOpenURL(streamURL);
+                    if (streamURL) Browser.OpenURL(streamURL);
                   }}
                 >
                   <img

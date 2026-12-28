@@ -4,8 +4,8 @@ import {
   CheckTokens,
   ConnectRace,
   DisconnectRace,
-} from "../../../wailsjs/go/app/App";
-import { EventsOn } from "../../../wailsjs/runtime";
+} from "../../../bindings/opensplit-racetimegg/app/app";
+import { Events } from "@wailsio/runtime";
 import { RaceConnectionState } from "../../types/racetime";
 import { moduleLogger } from "../logger";
 
@@ -26,7 +26,7 @@ export function useRaceConnection({ race, setRace, resetRaceState }: Props) {
   const connecting = useRef(false);
 
   useEffect(() => {
-    return EventsOn("racetime:connection", (state: RaceConnectionState) => {
+    return Events.On("racetime:connection", ({ data: state }) => {
       setConnection(state);
     });
   }, []);
