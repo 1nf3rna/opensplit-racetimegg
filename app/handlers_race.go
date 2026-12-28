@@ -69,6 +69,7 @@ func (a *App) HandleRaceData(data []byte) {
 	a.CurrentRace.StatusVerbose = race.Status.VerboseValue
 	a.CurrentRace.StatusHelpText = race.Status.HelpText
 	a.CurrentRace.DisqualifyUnready = race.DisqualifyUnready
+	a.CurrentRace.AllowComments = race.AllowComments
 	a.CurrentRace.HideComments = race.HideComments
 
 	a.CurrentRace.Entrants = race.Entrants
