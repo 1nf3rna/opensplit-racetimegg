@@ -25,6 +25,7 @@ type App struct {
 	conf            *oauth2.Config
 	ctx             context.Context
 	authCode        string
+	tokenPath       string
 	encryptionKey   []byte
 	handlers        map[string]func([]byte)
 	raceConn        *RaceConnection
@@ -42,13 +43,19 @@ type App struct {
 }
 
 func New() (*App, error) {
+	tokenPath, err := securestore.DefaultTokenPath()
+	if err != nil {
+		return nil, err
+	}
+
 	engine, connCh, err := processing.NewEngine()
 	if err != nil {
 		return nil, err
 	}
 
 	app := &App{
-		verifier: oauth2.GenerateVerifier(),
+		tokenPath: tokenPath,
+		verifier:  oauth2.GenerateVerifier(),
 		conf: &oauth2.Config{
 			ClientID:     "ILLY5XtgStv8Z3hsQNg8nvWg2f16y4Uau38MwBgD",
 			ClientSecret: "pLvZfhr7NvcpQwJ5IkVvzgYqGh8WqVWcvmtiMCmy15jFhINotEcfjlkUb6L0WM7tYkt4aNjooyFGRsPo8GjBG0rDcewk40sMWbgnlbL67VnTCKWoVupGd5eJbx2gbQbW",
@@ -67,8 +74,7 @@ func New() (*App, error) {
 	// app.encryptionKey = securestore.KeyFromEnv(os.Getenv("RACETIME_KEY"))
 	app.encryptionKey = securestore.KeyFromEnv("TEST_KEY")
 
-	// TODO: handle error
-	app.Token, _ = securestore.LoadToken("token.enc", app.encryptionKey)
+	app.Token, _ = securestore.LoadToken(app.tokenPath, app.encryptionKey)
 
 	app.registerHandlers()
 

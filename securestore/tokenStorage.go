@@ -11,6 +11,7 @@ import (
 	"io"
 	"opensplit-racetimegg/logger"
 	"os"
+	"path/filepath"
 	"time"
 
 	"golang.org/x/oauth2"
@@ -87,6 +88,14 @@ func decrypt(enc string, key []byte) ([]byte, error) {
 	return plain, nil
 }
 
+func DefaultTokenPath() (string, error) {
+	base, err := os.UserConfigDir()
+	if err != nil {
+		return "", err
+	}
+	return filepath.Join(base, "OpenSplit", "RTGG", "token.enc"), nil
+}
+
 func SaveToken(path string, token oauth2.Token, key []byte) error {
 	log.Debug(
 		"saving token file path=%s expiry=%s refresh_present=%v",
@@ -104,6 +113,10 @@ func SaveToken(path string, token oauth2.Token, key []byte) error {
 	enc, err := encrypt(data, key)
 	if err != nil {
 		log.Error("encrypt failed: %v", err)
+		return err
+	}
+
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
 		return err
 	}
 

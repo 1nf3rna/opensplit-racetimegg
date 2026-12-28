@@ -76,7 +76,9 @@ func (a *App) GenTokens() {
 
 	a.logToken()
 
-	securestore.SaveToken("token.enc", *a.Token, a.encryptionKey)
+	if err := securestore.SaveToken(a.tokenPath, *a.Token, a.encryptionKey); err != nil {
+		log.Error("failed to save token: %v", err)
+	}
 }
 
 // Can only be done if the user is logged in. Refreshes tokens that needs to be stored.
@@ -108,9 +110,9 @@ func (a *App) refreshTokens() error {
 
 	a.logToken()
 
-	err = securestore.SaveToken("token.enc", *a.Token, a.encryptionKey)
+	err = securestore.SaveToken(a.tokenPath, *a.Token, a.encryptionKey)
 	if err != nil {
-		log.Error("failed to save refreshed token:", err)
+		log.Error("failed to save refreshed token: %v", err)
 		return err
 	}
 
@@ -178,9 +180,9 @@ func (a *App) invalidateAuth(reason string) {
 	a.Token = nil
 
 	// Remove encrypted token file
-	err := securestore.DeleteToken("token.enc")
+	err := securestore.DeleteToken(a.tokenPath)
 	if err != nil {
-		log.Error("failed to delete token:", err)
+		log.Error("failed to delete token: %v", err)
 	}
 
 	// Notify frontend
