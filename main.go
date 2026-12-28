@@ -7,9 +7,7 @@ import (
 	"opensplit-racetimegg/app"
 	"opensplit-racetimegg/logger"
 
-	"github.com/wailsapp/wails/v2"
-	"github.com/wailsapp/wails/v2/pkg/options"
-	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
+	"github.com/wailsapp/wails/v3/pkg/application"
 )
 
 //go:embed all:frontend/dist
@@ -25,28 +23,28 @@ func main() {
 		log.Fatalf("failed to initialize app: %v", err)
 	}
 
-	runErr := wails.Run(&options.App{
-		Title:     "opensplit-racetimegg",
-		Width:     1024,
-		Height:    768,
-		MinWidth:  900,
-		MinHeight: 580,
-		AssetServer: &assetserver.Options{
-			Assets: assets,
+	desktop := application.New(application.Options{
+		Name:     "opensplit-racetimegg",
+		Services: []application.Service{application.NewService(client)},
+		Assets: application.AssetOptions{
+			Handler: application.AssetFileServerFS(assets),
 		},
-		BackgroundColour: &options.RGBA{
-			R: 27,
-			G: 38,
-			B: 54,
-			A: 1,
-		},
-		OnStartup: client.Startup,
-		Bind: []any{
-			client,
+		Mac: application.MacOptions{
+			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
 
-	if runErr != nil {
-		mainLog.Error("wails.Run failed: %v", runErr)
+	desktop.Window.NewWithOptions(application.WebviewWindowOptions{
+		Title:            "opensplit-racetimegg",
+		URL:              "/",
+		Width:            1024,
+		Height:           768,
+		MinWidth:         900,
+		MinHeight:        580,
+		BackgroundColour: application.NewRGB(27, 38, 54),
+	})
+
+	if err := desktop.Run(); err != nil {
+		mainLog.Error("Wails failed: %v", err)
 	}
 }
