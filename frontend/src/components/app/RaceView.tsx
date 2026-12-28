@@ -38,6 +38,7 @@ type Props = {
   showReady: boolean;
   showDone: boolean;
   showForfeit: boolean;
+  showComment: boolean;
 
   onBack: () => Promise<void>;
 
@@ -77,6 +78,7 @@ export default function RaceView({
   showReady,
   showDone,
   showForfeit,
+  showComment,
 
   onBack,
 
@@ -268,6 +270,8 @@ export default function RaceView({
         showReady={showReady}
         showDone={showDone}
         showForfeit={showForfeit}
+        showComment={showComment}
+        connected={raceConnection.connected}
         onJoin={onJoin}
         onLeave={onLeave}
         onReady={onReady}
