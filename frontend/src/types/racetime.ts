@@ -43,6 +43,7 @@ export type RaceInfo = {
   StatusHelpText: string;
 
   DisqualifyUnready: boolean;
+  AllowComments: boolean;
   HideComments: boolean;
 
   EndedAt: string | null;
