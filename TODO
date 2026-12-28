@@ -1,6 +1,5 @@
 disable starting timer from opensplit or factfinder if connected to a race
 
-add ability to submit a comment
 handle chat actions
 handle possible chat errors
 handle bot_meta race data
