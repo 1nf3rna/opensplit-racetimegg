@@ -1,5 +1,18 @@
 package app
 
+import (
+	"errors"
+	"strings"
+)
+
+func (a *App) Comment(text string) error {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return errors.New("comment cannot be empty")
+	}
+	return a.SendText(".comment "+text, a.generateGUID())
+}
+
 // true for ready; false for unready
 func (a *App) Ready(state bool) {
 	log.Info("Ready status changed!")
